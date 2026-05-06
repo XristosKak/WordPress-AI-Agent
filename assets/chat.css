@@ -1,0 +1,763 @@
+/**
+ * Inventio UM AI Chat — corporate / modern UI
+ */
+
+.inventio-ai-chat {
+	--inventio-ai-bg: #0a0f1a;
+	--inventio-ai-surface: rgba(18, 26, 42, 0.92);
+	--inventio-ai-surface-elevated: #121a2a;
+	--inventio-ai-border: rgba(148, 163, 184, 0.14);
+	--inventio-ai-border-strong: rgba(148, 163, 184, 0.28);
+	--inventio-ai-text: #f1f5f9;
+	--inventio-ai-muted: #94a3b8;
+	--inventio-ai-accent: #0ea5e9;
+	--inventio-ai-accent-dim: rgba(14, 165, 233, 0.14);
+	--inventio-ai-user: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%);
+	--inventio-ai-assistant: rgba(30, 41, 59, 0.65);
+	--inventio-ai-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+	--inventio-ai-radius: 16px;
+	--inventio-ai-radius-sm: 10px;
+	--inventio-ai-font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	height: var(--inventio-ai-chat-height, min(70vh, 640px));
+	max-width: 960px;
+	margin: 1rem auto;
+	border-radius: var(--inventio-ai-radius);
+	background: var(--inventio-ai-bg);
+	background-image:
+		radial-gradient(ellipse 120% 80% at 50% -30%, rgba(14, 165, 233, 0.18), transparent 55%),
+		radial-gradient(ellipse 80% 50% at 100% 100%, rgba(99, 102, 241, 0.08), transparent 45%);
+	color: var(--inventio-ai-text);
+	font-family: var(--inventio-ai-font);
+	font-size: 15px;
+	line-height: 1.55;
+	overflow: hidden;
+	border: 1px solid var(--inventio-ai-border);
+	box-shadow: var(--inventio-ai-shadow);
+	position: relative;
+}
+
+.inventio-ai-chat::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	height: 3px;
+	background: linear-gradient(90deg, #0ea5e9, #6366f1, #22d3ee);
+	opacity: 0.95;
+	pointer-events: none;
+	z-index: 2;
+}
+
+.inventio-ai-chat *,
+.inventio-ai-chat *::before,
+.inventio-ai-chat *::after {
+	box-sizing: border-box;
+}
+
+/* Toolbar */
+.inventio-ai-chat__toolbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	padding: 0.85rem 1.1rem;
+	background: var(--inventio-ai-surface);
+	backdrop-filter: blur(12px);
+	-webkit-backdrop-filter: blur(12px);
+	border-bottom: 1px solid var(--inventio-ai-border);
+	position: relative;
+	z-index: 1;
+}
+
+.inventio-ai-chat__brand {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	min-width: 0;
+}
+
+.inventio-ai-chat__title {
+	font-weight: 600;
+	font-size: 1rem;
+	margin: 0;
+	letter-spacing: -0.02em;
+	color: var(--inventio-ai-text);
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	flex-wrap: wrap;
+}
+
+.inventio-ai-chat__badge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 1.35rem;
+	height: 1.35rem;
+	padding: 0 0.4rem;
+	font-size: 0.72rem;
+	font-weight: 600;
+	color: var(--inventio-ai-accent);
+	background: var(--inventio-ai-accent-dim);
+	border-radius: 999px;
+	border: 1px solid rgba(14, 165, 233, 0.35);
+}
+
+.inventio-ai-chat__badge[hidden] {
+	display: none !important;
+}
+
+.inventio-ai-chat__btn {
+	appearance: none;
+	border: 1px solid var(--inventio-ai-border-strong);
+	background: rgba(255, 255, 255, 0.04);
+	color: var(--inventio-ai-text);
+	border-radius: var(--inventio-ai-radius-sm);
+	padding: 0.45rem 0.85rem;
+	font: inherit;
+	font-size: 0.88rem;
+	font-weight: 500;
+	cursor: pointer;
+	transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+}
+
+.inventio-ai-chat__btn:hover:not(:disabled) {
+	border-color: rgba(14, 165, 233, 0.45);
+	background: rgba(14, 165, 233, 0.08);
+}
+
+.inventio-ai-chat__btn:active:not(:disabled) {
+	transform: scale(0.98);
+}
+
+.inventio-ai-chat__btn--primary {
+	background: linear-gradient(135deg, rgba(14, 165, 233, 0.22), rgba(99, 102, 241, 0.18));
+	border-color: rgba(14, 165, 233, 0.45);
+	color: #e0f2fe;
+}
+
+.inventio-ai-chat__btn--primary:hover:not(:disabled) {
+	background: linear-gradient(135deg, rgba(14, 165, 233, 0.35), rgba(99, 102, 241, 0.28));
+	border-color: rgba(14, 165, 233, 0.65);
+}
+
+.inventio-ai-chat__btn:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+	pointer-events: none;
+}
+
+/* Layout */
+.inventio-ai-chat__main {
+	display: grid;
+	grid-template-columns: 240px 1fr;
+	flex: 1;
+	min-height: 0;
+}
+
+@media (max-width: 720px) {
+	.inventio-ai-chat__main {
+		grid-template-columns: 1fr;
+	}
+
+	.inventio-ai-chat__sidebar {
+		max-height: 160px;
+		border-right: none !important;
+		border-bottom: 1px solid var(--inventio-ai-border);
+	}
+}
+
+.inventio-ai-chat__sidebar {
+	border-right: 1px solid var(--inventio-ai-border);
+	background: rgba(10, 15, 26, 0.55);
+	overflow: auto;
+	padding: 0.65rem 0.55rem 0.85rem;
+}
+
+.inventio-ai-chat__sidebar-head {
+	font-size: 0.68rem;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	color: var(--inventio-ai-muted);
+	padding: 0.35rem 0.5rem 0.55rem;
+	margin: 0;
+}
+
+.inventio-ai-chat__conv-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+}
+
+.inventio-ai-chat__conv-row {
+	display: flex;
+	align-items: stretch;
+	gap: 0.25rem;
+	border-radius: var(--inventio-ai-radius-sm);
+	transition: background 0.15s ease;
+}
+
+.inventio-ai-chat__conv-row:hover {
+	background: rgba(255, 255, 255, 0.03);
+}
+
+.inventio-ai-chat__conv-item {
+	flex: 1;
+	min-width: 0;
+	text-align: left;
+	padding: 0.55rem 0.6rem;
+	border-radius: var(--inventio-ai-radius-sm);
+	border: 1px solid transparent;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+	font-size: 0.82rem;
+	line-height: 1.35;
+	transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.inventio-ai-chat__conv-item:hover {
+	background: rgba(255, 255, 255, 0.04);
+}
+
+.inventio-ai-chat__conv-item.is-active {
+	border-color: rgba(14, 165, 233, 0.45);
+	background: rgba(14, 165, 233, 0.1);
+	box-shadow: 0 0 0 1px rgba(14, 165, 233, 0.12);
+}
+
+.inventio-ai-chat__conv-title {
+	display: block;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.inventio-ai-chat__conv-del {
+	flex-shrink: 0;
+	width: 2.1rem;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: none;
+	border-radius: var(--inventio-ai-radius-sm);
+	background: transparent;
+	color: var(--inventio-ai-muted);
+	cursor: pointer;
+	transition: color 0.15s ease, background 0.15s ease;
+	opacity: 0.65;
+}
+
+.inventio-ai-chat__conv-del:hover {
+	color: #f87171;
+	background: rgba(248, 113, 113, 0.12);
+	opacity: 1;
+}
+
+.inventio-ai-chat__conv-del:focus-visible {
+	outline: 2px solid var(--inventio-ai-accent);
+	outline-offset: 2px;
+}
+
+.inventio-ai-chat__icon-del {
+	display: block;
+	pointer-events: none;
+}
+
+/* Thread */
+.inventio-ai-chat__thread {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	position: relative;
+	background: rgba(8, 12, 22, 0.35);
+}
+
+.inventio-ai-chat__messages {
+	flex: 1;
+	overflow: auto;
+	padding: 1rem 1.1rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.85rem;
+	scrollbar-width: thin;
+	scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
+.inventio-ai-chat__messages::-webkit-scrollbar {
+	width: 7px;
+}
+
+.inventio-ai-chat__messages::-webkit-scrollbar-thumb {
+	background: rgba(148, 163, 184, 0.35);
+	border-radius: 999px;
+}
+
+.inventio-ai-chat__bubble-wrap {
+	display: flex;
+	flex-direction: column;
+	gap: 0.45rem;
+	max-width: min(88%, 34rem);
+}
+
+.inventio-ai-chat__bubble-wrap--user {
+	align-self: flex-end;
+}
+
+.inventio-ai-chat__bubble-wrap--assistant {
+	align-self: flex-start;
+}
+
+.inventio-ai-chat__attachments {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 0.45rem;
+}
+
+.inventio-ai-chat__attach-thumb {
+	max-width: min(220px, 100%);
+	max-height: 200px;
+	border-radius: 12px;
+	object-fit: cover;
+	border: 1px solid var(--inventio-ai-border);
+	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+
+.inventio-ai-chat__attach-chip {
+	display: inline-flex;
+	align-items: center;
+	font-size: 0.78rem;
+	padding: 0.35rem 0.55rem;
+	background: rgba(255, 255, 255, 0.07);
+	border-radius: 8px;
+	border: 1px solid var(--inventio-ai-border);
+	color: var(--inventio-ai-muted);
+}
+
+.inventio-ai-chat__bubble-wrap--user .inventio-ai-chat__attach-chip {
+	background: rgba(0, 0, 0, 0.15);
+	border-color: rgba(255, 255, 255, 0.25);
+	color: rgba(255, 255, 255, 0.92);
+}
+
+.inventio-ai-chat__bubble {
+	width: 100%;
+	max-width: 100%;
+	padding: 0.75rem 1rem;
+	border-radius: 18px;
+	white-space: pre-wrap;
+	word-break: break-word;
+	box-shadow: 0 4px 24px rgba(0, 0, 0, 0.18);
+}
+
+.inventio-ai-chat__bubble--user {
+	background: var(--inventio-ai-user);
+	color: #fff;
+	border-bottom-right-radius: 5px;
+	font-weight: 450;
+}
+
+.inventio-ai-chat__bubble--assistant {
+	background: var(--inventio-ai-assistant);
+	border: 1px solid var(--inventio-ai-border);
+	border-bottom-left-radius: 5px;
+	backdrop-filter: blur(8px);
+}
+
+.inventio-ai-chat__bubble .inventio-ai-chat__msg-link {
+	color: var(--inventio-ai-accent);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+	word-break: break-all;
+	font-weight: 500;
+}
+
+.inventio-ai-chat__bubble .inventio-ai-chat__msg-link:hover {
+	color: #38bdf8;
+}
+
+/* Composer */
+.inventio-ai-chat__composer {
+	display: flex;
+	gap: 0.6rem;
+	padding: 0.85rem 1rem 1rem;
+	border-top: 1px solid var(--inventio-ai-border);
+	background: var(--inventio-ai-surface-elevated);
+	align-items: flex-end;
+}
+
+.inventio-ai-chat__composer-inner {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	min-width: 0;
+}
+
+.inventio-ai-chat__task-row {
+	flex-shrink: 0;
+}
+
+.inventio-ai-chat__task-field {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	flex-wrap: wrap;
+	font-size: 0.8rem;
+	color: var(--inventio-ai-muted);
+}
+
+.inventio-ai-chat__task-label {
+	flex-shrink: 0;
+}
+
+.inventio-ai-chat__task-select {
+	min-width: 10rem;
+	max-width: 100%;
+	padding: 0.35rem 0.55rem;
+	border-radius: 10px;
+	border: 1px solid var(--inventio-ai-border-strong);
+	background: rgba(10, 15, 26, 0.85);
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.inventio-ai-chat__task-select:focus {
+	outline: none;
+	border-color: rgba(14, 165, 233, 0.55);
+	box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.12);
+}
+
+.inventio-ai-chat__paste-hint {
+	margin: 0;
+	padding: 0 0.05rem;
+	font-size: 0.72rem;
+	line-height: 1.35;
+	color: var(--inventio-ai-muted);
+	opacity: 0.92;
+}
+
+.inventio-ai-chat__attach-toolbar {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+}
+
+.inventio-ai-chat__file {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+.inventio-ai-chat__attach-trigger {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 40px;
+	height: 40px;
+	padding: 0;
+	border-radius: 12px;
+	border: 1px solid var(--inventio-ai-border-strong);
+	background: rgba(255, 255, 255, 0.05);
+	color: var(--inventio-ai-muted);
+	cursor: pointer;
+	flex-shrink: 0;
+	transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.inventio-ai-chat__attach-trigger:hover:not(:disabled) {
+	border-color: rgba(14, 165, 233, 0.45);
+	color: #7dd3fc;
+	background: rgba(14, 165, 233, 0.08);
+}
+
+.inventio-ai-chat__attach-trigger:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+
+.inventio-ai-chat__file-preview {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+	padding-left: 0.1rem;
+}
+
+.inventio-ai-chat__file-preview[hidden] {
+	display: none !important;
+}
+
+.inventio-ai-chat__file-chip {
+	font-size: 0.72rem;
+	padding: 0.2rem 0.45rem;
+	background: rgba(14, 165, 233, 0.12);
+	border-radius: 6px;
+	color: var(--inventio-ai-muted);
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.inventio-ai-chat__textarea {
+	flex: 1;
+	min-height: 46px;
+	max-height: 180px;
+	resize: vertical;
+	border-radius: 14px;
+	border: 1px solid var(--inventio-ai-border-strong);
+	background: rgba(10, 15, 26, 0.85);
+	color: inherit;
+	padding: 0.65rem 0.85rem;
+	font: inherit;
+	line-height: 1.45;
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.inventio-ai-chat__textarea::placeholder {
+	color: rgba(148, 163, 184, 0.65);
+}
+
+.inventio-ai-chat__textarea:focus {
+	outline: none;
+	border-color: rgba(14, 165, 233, 0.55);
+	box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15);
+}
+
+.inventio-ai-chat__btn--send {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 46px;
+	height: 46px;
+	padding: 0;
+	border-radius: 14px;
+	border: none;
+	background: linear-gradient(145deg, #0ea5e9, #0284c7);
+	color: #fff;
+	cursor: pointer;
+	flex-shrink: 0;
+	box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
+	transition: transform 0.1s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+.inventio-ai-chat__btn--send:hover:not(:disabled) {
+	box-shadow: 0 6px 20px rgba(14, 165, 233, 0.45);
+	transform: translateY(-1px);
+}
+
+.inventio-ai-chat__btn--send:disabled {
+	opacity: 0.45;
+	transform: none;
+}
+
+.inventio-ai-chat__btn--send svg {
+	display: block;
+}
+
+/* Status & thinking */
+.inventio-ai-chat__status {
+	position: absolute;
+	bottom: 92px;
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 3;
+	pointer-events: none;
+	max-width: calc(100% - 2rem);
+}
+
+.inventio-ai-chat__thinking-card {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.65rem;
+	padding: 0.55rem 1rem 0.55rem 0.95rem;
+	border-radius: 999px;
+	background: rgba(15, 23, 42, 0.92);
+	border: 1px solid rgba(14, 165, 233, 0.35);
+	box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+	backdrop-filter: blur(10px);
+	-webkit-backdrop-filter: blur(10px);
+}
+
+.inventio-ai-chat__thinking-label {
+	font-size: 0.82rem;
+	font-weight: 500;
+	color: #bae6fd;
+	letter-spacing: 0.02em;
+}
+
+.inventio-ai-chat__thinking-dots {
+	display: inline-flex;
+	align-items: flex-end;
+	gap: 5px;
+	height: 18px;
+	padding-bottom: 2px;
+}
+
+.inventio-ai-chat__thinking-dots span {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: linear-gradient(180deg, #7dd3fc, #0ea5e9);
+	animation: inventio-ai-dot-bounce 1.05s ease-in-out infinite;
+	will-change: transform;
+}
+
+.inventio-ai-chat__thinking-dots span:nth-child(2) {
+	animation-delay: 0.14s;
+}
+
+.inventio-ai-chat__thinking-dots span:nth-child(3) {
+	animation-delay: 0.28s;
+}
+
+@keyframes inventio-ai-dot-bounce {
+	0%,
+	70%,
+	100% {
+		transform: translateY(0);
+		opacity: 0.55;
+	}
+	35% {
+		transform: translateY(-7px);
+		opacity: 1;
+	}
+}
+
+.inventio-ai-chat__status--loading .inventio-ai-chat__loading-line {
+	display: inline-block;
+	padding: 0.45rem 0.9rem;
+	font-size: 0.8rem;
+	color: var(--inventio-ai-muted);
+	background: rgba(15, 23, 42, 0.85);
+	border-radius: 999px;
+	border: 1px solid var(--inventio-ai-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.inventio-ai-chat__thinking-dots span {
+		animation: none;
+		opacity: 0.85;
+	}
+
+	.inventio-ai-chat__btn--send:hover:not(:disabled),
+	.inventio-ai-chat__btn:active:not(:disabled) {
+		transform: none;
+	}
+}
+
+/* Εξαγωγή PDF / Word / Excel */
+.inventio-ai-chat__export {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 0.75rem;
+	padding: 0.55rem 0.85rem;
+	margin: 0 0.85rem;
+	border-radius: var(--inventio-ai-radius-sm);
+	background: rgba(15, 23, 42, 0.55);
+	border: 1px solid var(--inventio-ai-border);
+}
+
+.inventio-ai-chat__export[hidden] {
+	display: none !important;
+}
+
+.inventio-ai-chat__export-label {
+	font-size: 0.78rem;
+	color: var(--inventio-ai-muted);
+	flex: 1 1 100%;
+}
+
+@media (min-width: 520px) {
+	.inventio-ai-chat__export-label {
+		flex: 0 1 auto;
+		margin-right: 0.35rem;
+	}
+}
+
+.inventio-ai-chat__export-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+}
+
+.inventio-ai-chat__btn--export {
+	padding: 0.35rem 0.75rem;
+	font-size: 0.82rem;
+	font-weight: 600;
+	color: var(--inventio-ai-accent);
+	background: var(--inventio-ai-accent-dim);
+	border: 1px solid rgba(14, 165, 233, 0.35);
+	border-radius: 999px;
+}
+
+.inventio-ai-chat__btn--export:hover:not(:disabled) {
+	background: rgba(14, 165, 233, 0.22);
+	border-color: rgba(14, 165, 233, 0.55);
+}
+
+.inventio-ai-chat__btn--export:disabled {
+	opacity: 0.55;
+	cursor: not-allowed;
+}
+
+/* Guest & errors */
+.inventio-ai-chat--guest {
+	min-height: auto;
+	height: auto;
+	padding: 0;
+	text-align: center;
+	box-shadow: var(--inventio-ai-shadow);
+}
+
+.inventio-ai-chat__login-notice {
+	margin: 0;
+	padding: 1.75rem 1.25rem;
+	font-size: 0.95rem;
+	line-height: 1.6;
+	color: var(--inventio-ai-muted);
+	background: var(--inventio-ai-surface);
+	border-radius: var(--inventio-ai-radius);
+	border: 1px solid var(--inventio-ai-border);
+}
+
+.inventio-ai-chat__login-notice a {
+	color: #38bdf8;
+	font-weight: 500;
+	text-decoration: none;
+	border-bottom: 1px solid rgba(56, 189, 248, 0.45);
+}
+
+.inventio-ai-chat__login-notice a:hover {
+	color: #7dd3fc;
+}
+
+.inventio-ai-chat__boot-err {
+	margin: 0;
+	padding: 1.25rem;
+	color: #fca5a5;
+	font-size: 0.92rem;
+	line-height: 1.45;
+	background: rgba(127, 29, 29, 0.25);
+	border-radius: var(--inventio-ai-radius-sm);
+	border: 1px solid rgba(248, 113, 113, 0.35);
+}

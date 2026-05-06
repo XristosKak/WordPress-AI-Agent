@@ -1,0 +1,6 @@
+/vendor/
+/dist/
+composer.phar
+
+# Το composer.lock παραμένει στο git για αναπαραγώγιμες εγκαταστάσεις (composer install).
+# Για ανέβασμα σε server χωρίς Composer: τρέξτε scripts\build-release.ps1 → dist\*.zip (περιέχει vendor/).
