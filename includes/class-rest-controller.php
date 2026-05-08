@@ -242,11 +242,10 @@ class Inventio_Um_Ai_Chat_Rest_Controller {
 		$provider = isset( $settings['provider'] ) ? $settings['provider'] : 'openrouter';
 
 		/*
-		 * Ο agent κάνει πολλές διαδοχικές κλήσεις API + εργαλεία (π.χ. δύο εξαγωγές αρχείων).
-		 * Τα προεπιλεγμένα 30–60s του PHP συχνά δεν φτάνουν στο Local — το αίτημα κόβεται και το frontend βλέπει HTML σφάλμα αντί για JSON.
+		 * Αφαιρεί το όριο χρόνου PHP για το αίτημα (ακολουθεί max_execution_time στο php.ini· 0 = απεριόριστο).
 		 */
-		if ( 'openrouter' === $provider && ! empty( $settings['agent_enabled'] ) && function_exists( 'set_time_limit' ) ) {
-			@set_time_limit( 600 );
+		if ( 'openrouter' === $provider && function_exists( 'set_time_limit' ) ) {
+			@set_time_limit( 0 );
 		}
 
 		$user_mid = Inventio_Um_Ai_Chat_Database::insert_message_raw( $id, $uid, 'user', $content );
@@ -270,7 +269,11 @@ class Inventio_Um_Ai_Chat_Rest_Controller {
 			Inventio_Um_Ai_Chat_Database::update_conversation_title( $id, $uid, $title );
 		}
 
-		if ( 'cursor' === $provider ) {
+		$block_media = Inventio_Um_Ai_Chat_Media_Generation_Block::is_media_generation_request( $content, $request );
+
+		if ( $block_media ) {
+			$reply = Inventio_Um_Ai_Chat_Media_Generation_Block::get_refusal_message( $content, $request );
+		} elseif ( 'cursor' === $provider ) {
 			$reply = self::complete_with_cursor( $settings, $conv, $content, $existing );
 		} else {
 			$reply = self::complete_with_openrouter( $settings, $existing, $task, $id );
@@ -796,6 +799,16 @@ class Inventio_Um_Ai_Chat_Rest_Controller {
 			$prompt = __( 'Ανάλυσε το περιεχόμενο και περίληψέ το στα ελληνικά.', 'inventio-um-ai-chat' );
 		}
 
+		if ( Inventio_Um_Ai_Chat_Media_Generation_Block::is_media_generation_request( $prompt, $request ) ) {
+			return rest_ensure_response(
+				array(
+					'analysis' => Inventio_Um_Ai_Chat_Media_Generation_Block::get_refusal_message( $prompt, $request ),
+					'mime'     => $mime,
+					'blocked'  => true,
+				)
+			);
+		}
+
 		if ( 0 === strpos( $mime, 'image/' ) ) {
 			$raw = file_get_contents( $tmp ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- προσωρινό upload.
 			if ( false === $raw ) {
@@ -888,7 +901,7 @@ class Inventio_Um_Ai_Chat_Rest_Controller {
 			wp_raise_memory_limit( 'admin' );
 		}
 		if ( function_exists( 'set_time_limit' ) ) {
-			@set_time_limit( 300 );
+			@set_time_limit( 0 );
 		}
 
 		$params = $request->get_json_params();

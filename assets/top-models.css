@@ -1,0 +1,209 @@
+/**
+ * Shortcode [top-models] — Puter.js UI
+ */
+
+.inventio-top-models {
+	box-sizing: border-box;
+	max-width: 960px;
+	margin: 1rem auto;
+	height: var(--inventio-top-models-height, min(72vh, 680px));
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	padding: 1rem 1.1rem 1.25rem;
+	border-radius: 16px;
+	border: 1px solid rgba(148, 163, 184, 0.18);
+	background: linear-gradient(165deg, rgba(15, 23, 42, 0.97) 0%, rgba(10, 15, 26, 0.98) 100%);
+	color: #e2e8f0;
+	font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	font-size: 15px;
+	line-height: 1.5;
+	box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+}
+
+.inventio-top-models *,
+.inventio-top-models *::before,
+.inventio-top-models *::after {
+	box-sizing: border-box;
+}
+
+.inventio-top-models__toolbar {
+	flex-shrink: 0;
+}
+
+.inventio-top-models__media-row {
+	flex-shrink: 0;
+}
+
+.inventio-top-models__file-field {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	font-size: 0.82rem;
+	color: #94a3b8;
+}
+
+.inventio-top-models__file-label {
+	font-weight: 600;
+	color: #cbd5e1;
+}
+
+.inventio-top-models__file {
+	max-width: 100%;
+	font: inherit;
+	font-size: 0.88rem;
+	color: #e2e8f0;
+}
+
+.inventio-top-models__file::file-selector-button {
+	margin-right: 0.6rem;
+	padding: 0.35rem 0.65rem;
+	border-radius: 8px;
+	border: 1px solid rgba(148, 163, 184, 0.4);
+	background: rgba(30, 41, 59, 0.9);
+	color: #f1f5f9;
+	cursor: pointer;
+	font: inherit;
+}
+
+.inventio-top-models__model-field {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	font-size: 0.82rem;
+	color: #94a3b8;
+}
+
+.inventio-top-models__model-label {
+	font-weight: 600;
+	color: #cbd5e1;
+}
+
+.inventio-top-models__select {
+	width: 100%;
+	max-width: 100%;
+	padding: 0.5rem 0.65rem;
+	border-radius: 10px;
+	border: 1px solid rgba(148, 163, 184, 0.35);
+	background: rgba(10, 15, 26, 0.92);
+	color: #f1f5f9;
+	font: inherit;
+	cursor: pointer;
+}
+
+.inventio-top-models__select:focus {
+	outline: none;
+	border-color: rgba(14, 165, 233, 0.55);
+	box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15);
+}
+
+.inventio-top-models__textarea {
+	flex: 1;
+	min-height: 140px;
+	resize: vertical;
+	border-radius: 14px;
+	border: 1px solid rgba(148, 163, 184, 0.35);
+	background: rgba(10, 15, 26, 0.85);
+	color: inherit;
+	padding: 0.75rem 0.9rem;
+	font: inherit;
+	line-height: 1.45;
+}
+
+.inventio-top-models__textarea:focus {
+	outline: none;
+	border-color: rgba(14, 165, 233, 0.55);
+	box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.12);
+}
+
+.inventio-top-models__textarea::placeholder {
+	color: rgba(148, 163, 184, 0.55);
+}
+
+.inventio-top-models__actions {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	flex-wrap: wrap;
+	flex-shrink: 0;
+}
+
+.inventio-top-models__submit {
+	appearance: none;
+	border: none;
+	border-radius: 12px;
+	padding: 0.55rem 1.25rem;
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+	background: linear-gradient(145deg, #0ea5e9, #0284c7);
+	color: #fff;
+	box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
+	transition: transform 0.1s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+.inventio-top-models__submit:hover:not(:disabled) {
+	box-shadow: 0 6px 20px rgba(14, 165, 233, 0.45);
+	transform: translateY(-1px);
+}
+
+.inventio-top-models__submit:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+	transform: none;
+}
+
+.inventio-top-models__status {
+	font-size: 0.85rem;
+	color: #7dd3fc;
+}
+
+.inventio-top-models__hint {
+	margin: 0;
+	font-size: 0.78rem;
+	color: #94a3b8;
+	line-height: 1.4;
+}
+
+.inventio-top-models__output {
+	flex: 1;
+	min-height: 120px;
+	overflow: auto;
+	padding: 0.85rem 1rem;
+	border-radius: 12px;
+	background: rgba(8, 12, 22, 0.55);
+	border: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.inventio-top-models__reply {
+	margin: 0;
+	white-space: pre-wrap;
+	word-break: break-word;
+	font-size: 0.92rem;
+	line-height: 1.55;
+	color: #e2e8f0;
+}
+
+.inventio-top-models__gen-image {
+	display: block;
+	max-width: 100%;
+	height: auto;
+	border-radius: 12px;
+	box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+}
+
+.inventio-top-models__gen-video {
+	display: block;
+	max-width: 100%;
+	height: auto;
+	border-radius: 12px;
+	box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+	background: #000;
+}
+
+.inventio-top-models__err {
+	margin: 0;
+	color: #fca5a5;
+	font-size: 0.9rem;
+	line-height: 1.45;
+}

@@ -86,7 +86,7 @@ class Inventio_Um_Ai_Chat_Knowledge_Admin {
 		}
 
 		if ( function_exists( 'set_time_limit' ) ) {
-			set_time_limit( 300 );
+			set_time_limit( 0 );
 		}
 
 		$res = Inventio_Um_Ai_Chat_Kb_Ingest::ingest_uploaded_file(

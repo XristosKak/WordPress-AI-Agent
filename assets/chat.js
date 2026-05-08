@@ -358,6 +358,12 @@
 		var newBtn = qs('.inventio-ai-chat__new', root);
 		var badgeEl = qs('.inventio-ai-chat__badge', root);
 
+		var longWaitSessionId = 0;
+		var busyStartedAt = null;
+		var longWaitTimerId = null;
+		var progressTickId = null;
+		var LONG_WAIT_MS = 15000;
+
 		var lastAssistantText = '';
 
 		function updateExportBar(rows) {
@@ -446,6 +452,103 @@
 			badgeEl.setAttribute('data-count', String(n));
 		}
 
+		function clearWaitTimersOnly() {
+			if (longWaitTimerId !== null) {
+				window.clearTimeout(longWaitTimerId);
+				longWaitTimerId = null;
+			}
+			if (progressTickId !== null) {
+				window.clearInterval(progressTickId);
+				progressTickId = null;
+			}
+		}
+
+		function thinkingCardHtml() {
+			return (
+				'<span class="inventio-ai-chat__thinking-card">' +
+				'<span class="inventio-ai-chat__thinking-label">' +
+				esc(iThinking) +
+				'</span>' +
+				'<span class="inventio-ai-chat__thinking-dots" aria-hidden="true">' +
+				'<span></span><span></span><span></span>' +
+				'</span></span>'
+			);
+		}
+
+		function extraTimeRange(elapsedSec) {
+			var e = typeof elapsedSec === 'number' ? elapsedSec : 0;
+			var pastBreak = Math.max(0, e - 15);
+			var extraHi = Math.max(12, Math.round(85 - pastBreak * 0.55));
+			var extraLo = Math.max(8, Math.round(extraHi * 0.28));
+			if (extraLo >= extraHi) {
+				extraLo = Math.max(8, extraHi - 10);
+			}
+			return { lo: extraLo, hi: extraHi };
+		}
+
+		function longWaitPanelHtml() {
+			var aria =
+				escAttr((cfg.i18n && cfg.i18n.longWaitProgressAria) || 'Εκτιμώμενη πρόοδος');
+			return (
+				thinkingCardHtml() +
+				'<div class="inventio-ai-chat__long-wait">' +
+				'<p class="inventio-ai-chat__long-wait-line inventio-ai-chat__long-wait-line--est"></p>' +
+				'<p class="inventio-ai-chat__long-wait-line inventio-ai-chat__long-wait-line--elapsed"></p>' +
+				'<div class="inventio-ai-chat__progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="' +
+				aria +
+				'">' +
+				'<div class="inventio-ai-chat__progress-fill"></div></div></div>'
+			);
+		}
+
+		function updateLongWaitProgressUi() {
+			if (!statusEl || busyStartedAt === null) {
+				return;
+			}
+			var estEl = statusEl.querySelector('.inventio-ai-chat__long-wait-line--est');
+			var elpEl = statusEl.querySelector('.inventio-ai-chat__long-wait-line--elapsed');
+			var fill = statusEl.querySelector('.inventio-ai-chat__progress-fill');
+			var track = statusEl.querySelector('.inventio-ai-chat__progress-track');
+			var elapsed = (Date.now() - busyStartedAt) / 1000;
+			var er = extraTimeRange(elapsed);
+			var i18n = cfg.i18n || {};
+			var lineEst =
+				i18n.longWaitEstimateLine ||
+				'Εκτιμώμενος επιπλέον χρόνος ολοκλήρωσης: περίπου %1$s–%2$s δευτ.';
+			var lineEl =
+				i18n.longWaitElapsedLine || 'Από την αποστολή του μηνύματος: ~%1$s δευτ.';
+			if (estEl) {
+				estEl.textContent = lineEst
+					.replace('%1$s', String(er.lo))
+					.replace('%2$s', String(er.hi));
+			}
+			if (elpEl) {
+				elpEl.textContent = lineEl.replace(
+					'%1$s',
+					String(Math.max(1, Math.round(elapsed)))
+				);
+			}
+			var sinceLong = Math.max(0, elapsed - 15);
+			var pct = Math.min(95, 100 * (1 - Math.exp(-sinceLong / 38)));
+			if (fill) {
+				fill.style.width = pct.toFixed(2) + '%';
+			}
+			if (track) {
+				track.setAttribute('aria-valuenow', String(Math.round(pct)));
+			}
+		}
+
+		function beginLongWaitUi() {
+			if (!statusEl || busyStartedAt === null) {
+				return;
+			}
+			statusEl.className =
+				'inventio-ai-chat__status inventio-ai-chat__status--thinking inventio-ai-chat__status--long';
+			statusEl.innerHTML = longWaitPanelHtml();
+			updateLongWaitProgressUi();
+			progressTickId = window.setInterval(updateLongWaitProgressUi, 350);
+		}
+
 		function setBusy(on, mode) {
 			var submitBtn = form.querySelector('button[type="submit"]');
 			submitBtn.disabled = on;
@@ -454,27 +557,37 @@
 			if (attachTrigger) attachTrigger.disabled = on;
 			if (fileInput) fileInput.disabled = on;
 			if (taskSelect) taskSelect.disabled = on;
-			if (on) {
-				statusEl.hidden = false;
-				if (mode === 'thinking') {
-					statusEl.className = 'inventio-ai-chat__status inventio-ai-chat__status--thinking';
-					statusEl.innerHTML =
-						'<span class="inventio-ai-chat__thinking-card">' +
-						'<span class="inventio-ai-chat__thinking-label">' +
-						esc(iThinking) +
-						'</span>' +
-						'<span class="inventio-ai-chat__thinking-dots" aria-hidden="true">' +
-						'<span></span><span></span><span></span>' +
-						'</span></span>';
-				} else {
-					statusEl.className = 'inventio-ai-chat__status inventio-ai-chat__status--loading';
-					statusEl.innerHTML =
-						'<span class="inventio-ai-chat__loading-line">' + esc(cfg.i18n.loading) + '</span>';
-				}
-			} else {
+
+			if (!on) {
+				longWaitSessionId++;
+				clearWaitTimersOnly();
+				busyStartedAt = null;
 				statusEl.hidden = true;
 				statusEl.textContent = '';
 				statusEl.className = 'inventio-ai-chat__status';
+				return;
+			}
+
+			longWaitSessionId++;
+			var sid = longWaitSessionId;
+			clearWaitTimersOnly();
+			statusEl.hidden = false;
+
+			if (mode === 'thinking') {
+				busyStartedAt = Date.now();
+				statusEl.className = 'inventio-ai-chat__status inventio-ai-chat__status--thinking';
+				statusEl.innerHTML = thinkingCardHtml();
+				longWaitTimerId = window.setTimeout(function () {
+					if (sid !== longWaitSessionId || busyStartedAt === null) {
+						return;
+					}
+					beginLongWaitUi();
+				}, LONG_WAIT_MS);
+			} else {
+				busyStartedAt = null;
+				statusEl.className = 'inventio-ai-chat__status inventio-ai-chat__status--loading';
+				statusEl.innerHTML =
+					'<span class="inventio-ai-chat__loading-line">' + esc(cfg.i18n.loading) + '</span>';
 			}
 		}
 
@@ -700,12 +813,116 @@
 			return convId;
 		}
 
+		function maxAttachmentBytes() {
+			var m = cfg.maxAttachmentBytes;
+			if (typeof m === 'number' && m > 0) {
+				return m;
+			}
+			return 157286400;
+		}
+
+		function maxAttachmentHumanLabel() {
+			var h = cfg.maxAttachmentHuman;
+			if (h && typeof h === 'string') {
+				return h;
+			}
+			return '150 MB';
+		}
+
+		/** @param {string[]} names */
+		function normalizeForFastRefusalMatch(s) {
+			var raw = String(s || '');
+			var low;
+			try {
+				low = raw.toLocaleLowerCase('el-GR');
+			} catch (e) {
+				low = raw.toLowerCase();
+			}
+			return low.replace(/\s+/g, ' ').trim();
+		}
+
+		/**
+		 * Συγχρονίζεται με inventio_um_ai_chat_* στο backend — χωρίς χρονόμετρο 15s για γρήγορη άρνηση (π.χ. δημιουργία media).
+		 *
+		 * @param {string} text
+		 * @returns {boolean}
+		 */
+		function messageUsesFastRefusalUi(text) {
+			var t = String(text || '').trim();
+			if (!t) {
+				return false;
+			}
+			var list = cfg.fastRefusalPatterns;
+			if (!Array.isArray(list) || !list.length) {
+				return false;
+			}
+			var n = normalizeForFastRefusalMatch(t);
+			for (var i = 0; i < list.length; i++) {
+				var item = list[i];
+				if (!item || !item.p) {
+					continue;
+				}
+				var f = item.f || 'u';
+				try {
+					if (new RegExp(item.p, f).test(n)) {
+						return true;
+					}
+				} catch (e) {}
+			}
+			return false;
+		}
+
+		function formatAttachSizeError(names) {
+			var human = maxAttachmentHumanLabel();
+			var i18n = cfg.i18n || {};
+			var one = i18n.attachTooLargeOne;
+			var many = i18n.attachTooLargeMany;
+			if (names.length === 1) {
+				if (one) {
+					return one.replace('%1$s', names[0]).replace('%2$s', human);
+				}
+				return (
+					'Το αρχείο «' +
+					names[0] +
+					'» υπερβαίνει το μέγιστο όριο ανά αρχείο (' +
+					human +
+					').'
+				);
+			}
+			if (many) {
+				return many.replace('%1$s', human).replace('%2$s', names.join(', '));
+			}
+			return (
+				'Τα ακόλουθα αρχεία υπερβαίνουν το μέγιστο όριο ανά αρχείο (' +
+				human +
+				'): ' +
+				names.join(', ') +
+				'.'
+			);
+		}
+
 		form.addEventListener('submit', async function (ev) {
 			ev.preventDefault();
 			var text = (ta.value || '').trim();
 			var hasFiles = fileInput && fileInput.files && fileInput.files.length > 0;
 			if (!text && !hasFiles) return;
-			setBusy(true, 'thinking');
+			if (hasFiles) {
+				var maxB = maxAttachmentBytes();
+				var bad = [];
+				var fi;
+				for (fi = 0; fi < fileInput.files.length; fi++) {
+					var fp = fileInput.files[fi];
+					if (fp.size > maxB) {
+						bad.push(fp.name || ('file-' + (fi + 1)));
+					}
+				}
+				if (bad.length) {
+					alert(formatAttachSizeError(bad));
+					return;
+				}
+			}
+			var fastRefusal = messageUsesFastRefusalUi(text);
+			setBusy(true, fastRefusal ? 'loading' : 'thinking');
 			try {
 				var id = await ensureConversation();
 				var taskVal =

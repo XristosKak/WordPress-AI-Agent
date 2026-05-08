@@ -1,66 +1,96 @@
-# Αντιμετώπιση προβλημάτων
+# Troubleshooting
 
-## HTTP 500 ή μη έγκυρο JSON στο frontend
-
-**Συμπτώματα:** Γενικό μήνυμα σφάλματος στο chat, ή «Μη έγκυρη απάντηση JSON».
-
-**Αιτίες:**
-
-- Προειδοποίηση/σφάλμα PHP **πριν** το σώμα JSON (`display_errors = On` στο Local εκτυπώνει HTML πριν το JSON).
-- Λήξη χρόνου PHP/nginx κατά τον agent ή μεγάλα συνημμένα.
-
-**Ενέργειες:**
-
-1. Ελέγξτε **Site Logs / PHP error log** στο Local ή `wp-content/debug.log` με `WP_DEBUG_LOG`.
-2. Σε παραγωγή κρατήστε **`display_errors = Off`** και **`log_errors = On`**.
-3. Αυξήστε **`max_execution_time`** / **`memory_limit`** αν χρειάζεται.
-4. Με ενεργό agent, το plugin προσπαθεί να θέσει μεγαλύτερο όριο χρόνου για μακρά αιτήματα OpenRouter.
+This guide covers frequent operational issues when running Inventio UM AI Chat in development (e.g. Local WP) and production.
 
 ---
 
-## Word (.docx) δεν ανοίγει ή είναι κενό
+## HTTP 500 or invalid JSON in the browser
 
-**Δεν ανοίγει / corrupt:** συχνά λόγω ειδικών χαρακτήρων στο κείμενο — το plugin καθαρίζει OOXML και ενεργοποιεί escaping στο PhpWord.
+**Symptoms:** Generic error in the chat UI, or “Invalid JSON response”.
 
-**Κενό αρχείο:** είχε παρατηρηθεί όταν το REST έκανε **`sanitize_textarea_field`** που αφαιρούσε ακολουθίες `%xx` — η ροή εξαγωγής έχει χαλαρώσει· αν συμβαίνει ακόμα, ελέγξτε ότι το κείμενο δεν είναι κενό μετά το strip tags.
+**Typical causes:**
 
-**Απαίτηση:** επέκταση PHP **`zip`**.
+- PHP **warnings or notices** emitted **before** the REST JSON body (with `display_errors = On`, HTML appears before JSON).  
+- PHP or web server **timeout** during long agent runs or large uploads.
 
----
+**What to do:**
 
-## PhpSpreadsheet — `CalculationException` / Cell.php
-
-Σε μεγάλα Excel με πολύπλοκους τύπους, ο επαναϋπολογισμός τύπων στο `rangeToArray(..., true)` προκαλούσε σφάλμα.
-
-**Λύση στο plugin:** `calculateFormulas = false` και `setReadDataOnly(true)` κατά την εξαγωγή κειμένου από Excel.
-
----
-
-## `mb_detect_encoding` — `Windows-1253` invalid
-
-Σε PHP 8.2+ το όνομα **`Windows-1253`** δεν είναι έγκυρο στη λίστα κωδικοποιήσεων.
-
-**Λύση:** χρήση **`CP1253`** και φιλτράρισμα με `mb_list_encodings()`.
+1. Check **PHP error logs**, Local’s site logs, or `wp-content/debug.log` with `WP_DEBUG_LOG` enabled.  
+2. In production, keep **`display_errors = Off`** and **`log_errors = On`**.  
+3. Increase **`max_execution_time`** and **`memory_limit`** if errors mention exhaustion or timeouts.  
+4. With the agent enabled, the plugin attempts to raise execution time limits for long OpenRouter sequences — if your host forbids `set_time_limit`, configure limits in `php.ini` or nginx/php-fpm instead.
 
 ---
 
-## `preg_replace` — surrogate στο regex (PCRE2)
+## Word (`.docx`) will not open or is empty
 
-Τα patterns με `\x{D800}-\x{DFFF}` απορρίπτονται από το PCRE2.
+**Corrupt / won’t open:** Often caused by problematic characters in exported XML; the plugin sanitizes OOXML and applies PhpWord escaping where needed.
 
-**Λύση:** αφαίρεση surrogate από το regex· τα έγκυρα UTF-8 strings δεν περιέχουν surrogates.
+**Empty document:** Historically linked to over-aggressive **`sanitize_textarea_field`** stripping encoded sequences from export payloads — if this recurs after updates, verify the exported text is non-empty server-side before PhpWord runs.
 
----
-
-## Timeouts με agent ή διπλές εξαγωγές
-
-- Μειώστε τα βήματα agent ή το μέγεθος αιτήματος.
-- Αυξήστε όρια PHP και (αν υπάρχει) **nginx** `fastcgi_read_timeout`.
-- Το endpoint εξαγωγής ορίζει υψηλότερο όριο χρόνου και μνήμης για τη δημιουργία αρχείων.
+**Requirement:** PHP **`zip`** extension must be enabled.
 
 ---
 
-## Cursor / OpenRouter κλειδιά
+## PhpSpreadsheet — `CalculationException` / Cell evaluation
 
-- **401/403 από OpenRouter:** έλεγχος κλειδιού, υπολοίπου credits, και ότι τα μοντέλα υπάρχουν στο λογαριασμό.
-- **Cursor:** έλεγχος repo URL και ότι το Agents API είναι ενεργό για το κλειδί.
+Large spreadsheets with complex formulas could throw when PhpSpreadsheet attempted to **recalculate** cells during `rangeToArray`.
+
+**Mitigation in code:** use **`calculateFormulas = false`** and **`setReadDataOnly(true)`** during chat/KB text extraction from Excel.
+
+---
+
+## `mb_detect_encoding` — invalid `Windows-1253`
+
+On PHP 8.2+, **`Windows-1253`** is not a valid encoding name for `mb_*` functions.
+
+**Fix in code:** use **`CP1253`** and filter encoding names against **`mb_list_encodings()`**.
+
+---
+
+## PCRE2 — surrogate pair range in `preg_replace`
+
+Regex patterns containing `\x{D800}-\x{DFFF` may be rejected by PCRE2.
+
+**Fix:** remove surrogate ranges from patterns; valid UTF-8 strings should not contain lone surrogates.
+
+---
+
+## Timeouts with agent or chained exports
+
+- Reduce **agent max steps** or prompt/attachment size.  
+- Raise PHP limits and, if applicable, **nginx** `fastcgi_read_timeout` / proxy read timeouts.  
+- The export REST handler sets higher time/memory limits for binary generation — if failures persist, check hosting kill timers.
+
+---
+
+## OpenRouter / Cursor API keys
+
+- **401 / 403 from OpenRouter:** verify key, account credits, and that model slugs exist for your account.  
+- **Cursor:** verify repository URL, branch, and that the Agents API is enabled for the key.
+
+---
+
+## Composer platform / PHP version errors
+
+If activation fails with:
+
+```text
+Composer detected issues in your platform: Your Composer dependencies require a PHP version ">= 8.3.0"
+```
+
+the packaged **`vendor/`** was likely built with dependencies that require PHP 8.3+ (e.g. ZipStream 3.2+). This plugin pins **`maennchen/zipstream-php`** to **`^2.1`** in `composer.json` for PHP 8.1 compatibility — run **`composer install`** or **`composer update`** at the plugin root on a machine with Composer, then redeploy `vendor/`.
+
+---
+
+## `[top-models]` / Puter.js does not load
+
+**Symptoms:** Error alert that Puter failed to load, or blank UI.
+
+**Checks:**
+
+- Browser **ad blocker** or **privacy extension** blocking `js.puter.com`.  
+- **Content-Security-Policy** headers blocking external scripts — whitelist Puter’s CDN if you use strict CSP.  
+- Network offline or corporate firewall blocking third-party JS.
+
+The shortcode does **not** use WordPress OpenRouter keys; users rely on **Puter** authentication and quotas as described on [Puter’s site](https://puter.com/).

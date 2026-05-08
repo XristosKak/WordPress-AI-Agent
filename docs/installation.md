@@ -1,49 +1,62 @@
-# Εγκατάσταση
+# Installation
 
-## Προαπαιτούμενα
+## Prerequisites
 
-| Απαίτηση | Ελάχιστη τιμή / σημείωση |
-|----------|---------------------------|
-| WordPress | 6.0+ |
-| PHP | 8.1+ |
-| Επέκταση PHP **`zip`** | Υποχρεωτική για δημιουργία/ανάγνωση `.xlsx` και `.docx` — ενεργοποιήστε `extension=zip` στο `php.ini` |
-| Composer | Για εγκατάσταση εξαρτήσεων στο φάκελο του plugin (`vendor/`) |
-| Σύνδεση χρηστών | Το chat λειτουργεί για **συνδεδεμένους** χρήστες· για Ultimate Member ή άλλο membership το φίλτρο `inventio_um_ai_chat_user_can_chat` μπορεί να περιορίσει πρόσβαση |
+| Requirement | Notes |
+|-------------|--------|
+| WordPress | 6.0 or newer |
+| PHP | **8.1** or newer (as declared in the plugin header) |
+| PHP **`zip`** extension | **Required** for reading/writing `.xlsx` and `.docx`. Enable `extension=zip` in `php.ini`. |
+| Composer | Needed on the machine that installs dependencies into `vendor/` |
+| Logged-in users | The main chat REST API requires authentication. Use `inventio_um_ai_chat_user_can_chat` to restrict roles (e.g. membership plugins). |
 
-## Μέθοδος Α — Αποθετήριο + Composer στον server
+Optional but recommended for parsing some documents:
 
-1. Clone ή αντιγραφή του φακέλου `inventio-um-ai-chat` κάτω από `wp-content/plugins/`.
-2. Από τη **ρίζα του plugin** (όπου βρίσκεται το `composer.json`):
+- **`mbstring`** — multibyte string handling during text extraction.
+
+---
+
+## Method A — Git / copy + Composer on the server
+
+1. Place the `inventio-um-ai-chat` directory under `wp-content/plugins/`.
+2. From the **plugin root** (where `composer.json` lives), run:
    ```bash
    composer install --no-dev --optimize-autoloader
    ```
-3. Ενεργοποίηση από **Πρόσθετα** στο WordPress.
+3. Activate the plugin under **Plugins** in WordPress.
 
-Αν λείπει το `vendor/autoload.php`, το plugin φορτώνει τις βιβλιοθήκες μέσω Composer — χωρίς `vendor` τα PDF/Excel/Word και μέρη του RAG δεν θα λειτουργούν.
+If `vendor/autoload.php` is missing, Composer-powered features (PDF/Office export, large parts of attachment parsing, agent document generation) will fail or degrade. The main plugin file loads `vendor/autoload.php` only if it exists.
 
-## Μέθοδος Β — Zip χωρίς Composer στον server (προτεινόμενο για production)
+---
 
-Στο **Windows**, από το plugin root:
+## Method B — Zip package without Composer on production (recommended)
+
+On **Windows**, from the plugin root:
 
 ```powershell
 .\scripts\build-release.ps1
 ```
 
-Το script:
+The script:
 
-- Εντοπίζει `php.exe` (PATH ή μεταβλητή `INVENTIO_PHP`)
-- Τρέχει `composer install` αν υπάρχει `composer` ή `composer.phar`
-- Παράγει zip στο `dist/` με **ολόκληρο το plugin συμπεριλαμβανομένου του `vendor/`**
+- Locates `php.exe` (PATH or `INVENTIO_PHP`)
+- Runs `composer install` when `composer` or `composer.phar` is available
+- Produces a zip in `dist/` containing the **full plugin including `vendor/`**
 
-Ανέβασε το zip μέσω **Πρόσθετα → Προσθήκη νέου → Ανέβασμα** ή αποσυμπίλησε στο `wp-content/plugins/`.
+Upload the zip via **Plugins → Add New → Upload** or extract into `wp-content/plugins/`.
 
-## PHP στο Local (Flywheel / Local WP)
+---
 
-- Στο template `php.ini` που χρησιμοποιεί το Local, βεβαιωθείτε ότι είναι φορτωμένο το `extension=php_zip.dll` (Windows).
-- Για μεγάλα αιτήματα agent ή εξαγωγές: επαρκές `max_execution_time` και `memory_limit` (π.χ. 256M+) — βλ. [Αντιμετώπιση προβλημάτων](troubleshooting.md).
+## Local development (Local WP / Flywheel / similar)
 
-## Μετά την εγκατάσταση
+- Ensure **`extension=php_zip.dll`** (Windows) or equivalent `zip` extension is enabled in the PHP INI used by the site.
+- For agent runs or large exports, raise **`max_execution_time`** and **`memory_limit`** (e.g. 256M+) — see [Troubleshooting](troubleshooting.md).
 
-1. **Ρυθμίσεις → Inventio AI Chat** — API keys και μοντέλα ([λεπτομέρειες](configuration.md)).
-2. Δημιουργία σελίδας με shortcode `[inventio_ai_chat]`.
-3. (Προαιρετικά) **Ρυθμίσεις → Inventio AI Chat → Knowledge base** ή το αντίστοιχο admin για ανέβασμα εγγράφων RAG — εξαρτάται από την έκδοση του UI γνώσης.
+---
+
+## After installation
+
+1. **Settings → Inventio AI Chat** — enter API keys and model slugs ([Configuration](configuration.md)).  
+2. Create a page with **`[inventio_ai_chat]`**.  
+3. Optionally create another page with **`[top-models]`** if you want the Puter.js multi-model UI ([Configuration — top-models](configuration.md#shortcode-top-models-puterjs)).  
+4. Optionally upload knowledge-base documents via the plugin’s KB admin UI when RAG is enabled.

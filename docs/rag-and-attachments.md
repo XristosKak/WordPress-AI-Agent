@@ -1,56 +1,65 @@
-# RAG και συνημμένα
+# RAG and chat attachments
 
-## Συνημμένα στο μήνυμα chat
-
-Ο χρήστης μπορεί να επισυνάψει αρχεία (εικόνες, PDF, Office κ.λπ.) μέσω του πεδίου επιλογής αρχείων ή επικόλλησης στο textarea (όπου υποστηρίζεται από το frontend).
-
-Η ροή του server:
-
-1. Τα αρχεία ανεβαίνουν προσωρινά και επεξεργάζονται από `class-chat-attachments.php`.
-2. Αποθηκεύονται υπό δομή φακέλων που συνδέεται με **χρήστη**, **συνομιλία** και **μήνυμα**.
-3. Για OpenRouter, το περιεχόμενο πολυμεσικών μηνυμάτων χτίζεται ανάλογα με τον τύπο (κείμενο + εικόνα κ.λπ.).
-4. Για **εξαγωγή κειμένου** από PDF/Excel/HTML κ.λπ. χρησιμοποιείται η κλάση `Inventio_Um_Ai_Chat_Kb_Text_Extract` — κοινή λογική με το RAG ingest.
-
-### Excel (.xlsx / .xls)
-
-Η ανάγνωση γίνεται με **PhpSpreadsheet**:
-
-- Ο reader τίθεται σε **`readDataOnly`** για ελαφρύτερο φόρτο.
-- Το **`rangeToArray`** καλείται με **`calculateFormulas = false`** ώστε να μην εκτελείται ο μηχανισμός τύπων σε μεγάλα οικονομικά μοντέλα (αποφυγή `CalculationException`).
-- Ισχύουν φίλτρα για μέγιστο αριθμό φύλλων, γραμμών και στηλών (`inventio_um_ai_chat_excel_max_sheets` κ.λπ.).
-
-### Κωδικοποίηση κειμένου
-
-Η μέθοδος `to_utf8()` χρησιμοποιεί `mb_detect_encoding` με λίστα που **δεν** περιλαμβάνει το μη έγκυρο σε PHP 8.2+ όνομα `Windows-1253` — χρησιμοποιείται **`CP1253`** και φιλτράρισμα έναντι `mb_list_encodings()`.
+This document explains how user-uploaded files are handled in the main chat flow and how the **Retrieval-Augmented Generation (RAG)** pipeline augments prompts with knowledge-base content.
 
 ---
 
-## RAG (Retrieval-Augmented Generation)
+## Attachments in chat messages
 
-### Σκοπός
+Users can attach files (images, PDF, Office formats, etc.) through the chat UI where the front-end supports it.
 
-Να συμπληρώνεται το prompt με **σχετικά αποσπάσματα** από έγγραφα που έχει ανεβάσει ο διαχειριστής στη «βάση γνώσης».
+### Server-side flow (summary)
 
-### Ροή υψηλού επιπέδου
-
-1. **Εισαγωγή εγγράφου:** ανέβασμα αρχείου → εξαγωγή κειμένου (`class-kb-text-extract.php`) → τεμαχισμός σε chunks (`class-kb-chunker.php`).
-2. **Embeddings:** κλήση στο OpenRouter με το μοντέλο που ορίζεται στις ρυθμίσεις (**πρέπει** να είναι embedding model, όχι chat).
-3. **Αποθήκευση:** πίνακες `wp_*inventio_um_ai_kb_documents` και `wp_*inventio_um_ai_kb_chunks` (βλ. `class-database.php`).
-4. **Ανάκτηση:** στο `send_message`, με βάση το τελευταίο μήνυμα χρήστη, γίνεται embedding του ερωτήματος και επιλογή top-K chunks (`class-kb-retrieval.php`).
-5. **Πρόσθεση στο prompt:** τα chunks ενσωματώνονται στο API payload (π.χ. ως μπλοκ περιβάλλοντος) πριν την κλήση στο μοντέλο.
-
-### Παράμετροι RAG (ρυθμίσεις)
-
-Δείτε [configuration.md](configuration.md): μέγεθος chunk, επικάλυψη, top-K, μέγιστο μήκος context.
-
-### Σημαντικό για embeddings
-
-Μην τοποθετείτε slug **chat** μοντέλου στο πεδίο embeddings — χρησιμοποιήστε εγκεκριμένο **embedding** endpoint του OpenRouter.
+1. Uploads are validated and processed by `class-chat-attachments.php`.  
+2. Files are stored under a structured path tied to **user**, **conversation**, and **message** identifiers.  
+3. For **OpenRouter**, multimodal message payloads are built according to MIME type (text segments, image URLs or base64, etc.).  
+4. **Cursor** integration uses extracted text paths where vision is not applicable — see implementation in the REST controller and attachment helpers.  
+5. Text extraction from PDF, HTML, Excel, and other formats reuses **`Inventio_Um_Ai_Chat_Kb_Text_Extract`** — the same core logic as RAG document ingestion, keeping parsing behavior consistent.
 
 ---
 
-## Εξαγωγή αρχείων από τον agent
+## Excel (`.xlsx` / `.xls`)
 
-Όταν ο agent καλεί το εργαλείο εξαγωγής Office, τα αρχεία αποθηκεύονται στο **`wp-content/uploads/`** (δομή που ορίζει το plugin) και επιστρέφεται **δημόσιο URL** για λήψη.
+PhpSpreadsheet is used with performance-oriented settings:
 
-Στο frontend, τα URLs `https://...` μέσα στην απάντηση μετατρέπονται σε **κλικάρισμους συνδέσμους** (και markdown `[κείμενο](url)` όπου υποστηρίζεται).
+- Readers use **`readDataOnly`** where appropriate to reduce memory use.  
+- **`rangeToArray`** is called with **`calculateFormulas = false`** so extremely complex financial spreadsheets do not trigger **`CalculationException`** during a simple text dump.
+
+Configurable limits (filters such as `inventio_um_ai_chat_excel_max_sheets`) cap how many sheets, rows, and columns are scanned — see code and filters for exact names.
+
+---
+
+## Text encoding (`to_utf8`)
+
+Legacy encoding detection uses **`mb_detect_encoding`** with a curated candidate list.  
+Invalid PHP encoding aliases are avoided: for Greek legacy pages **`CP1253`** is used instead of **`Windows-1253`** (invalid on PHP 8.2+), and candidates are intersected with **`mb_list_encodings()`** so only supported labels are passed to `mb_convert_encoding`.
+
+---
+
+## RAG — purpose
+
+RAG injects **relevant excerpts** from administrator-uploaded documents into the model context so answers can cite internal material without storing full documents in every prompt.
+
+### High-level pipeline
+
+1. **Ingest:** Upload file → extract plain text (`class-kb-text-extract.php`) → split into chunks (`class-kb-chunker.php`).  
+2. **Embed:** Call OpenRouter with the **embedding** model configured in settings (must not be a chat completion model).  
+3. **Store:** Rows in `wp_*inventio_um_ai_kb_documents` and `wp_*inventio_um_ai_kb_chunks` (see `class-database.php`).  
+4. **Retrieve:** On each user message, embed the latest query text and select **top-K** similar chunks (`class-kb-retrieval.php`).  
+5. **Inject:** Retrieved chunks are appended to the API payload (system or user context blocks, depending on implementation version) before the completion request.
+
+### Tunables
+
+Chunk size, overlap, top-K, and maximum injected character count are documented under **RAG** in [configuration.md](configuration.md).
+
+### Critical rule for embeddings
+
+Never assign a **chat** model slug to the embeddings field. Use an **embedding** model ID that OpenRouter exposes for embedding endpoints.
+
+---
+
+## Agent-exported files
+
+When the agent invokes Office export tools, generated files are written under **`wp-content/uploads/`** following plugin conventions, and the response may include **public URLs** for download.
+
+In **`chat.js`**, bare `https://` URLs inside assistant messages are turned into clickable links (and limited Markdown-style links where supported) so users can open agent-produced downloads quickly.

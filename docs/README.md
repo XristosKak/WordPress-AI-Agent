@@ -1,24 +1,26 @@
-# Τεκμηρίωση — Inventio UM AI Chat
+# Documentation — Inventio UM AI Chat
 
-Αυτός ο φάκελος περιέχει την αναλυτική τεκμηρίωση του plugin (έκδοση που αντιστοιχεί στο `INVENTIO_UM_AI_CHAT_VERSION` στο κύριο αρχείο του plugin).
+This directory contains the detailed documentation for the plugin. The authoritative **version number** is `INVENTIO_UM_AI_CHAT_VERSION` in the main plugin file (`inventio-um-ai-chat.php`).
 
-## Πίνακας περιεχομένων
+## Table of contents
 
-1. **[Εγκατάσταση](installation.md)** — Composer, zip χωρίς Composer στον server, PHP extensions (`zip`, `mbstring`), Local WP  
-2. **[Ρύθμιση](configuration.md)** — Πάροχος OpenRouter vs Cursor, κλειδιά, μοντέλα ανά task, agent, RAG, embeddings  
-3. **[REST API](rest-api.md)** — Διαδρομές, nonce, σώματα JSON / multipart, κωδικοί σφάλματος  
-4. **[RAG & συνημμένα](rag-and-attachments.md)** — Ανέβασμα KB, chunks, τύποι αρχείων, όρια εξαγωγής Excel  
-5. **[Αντιμετώπιση προβλημάτων](troubleshooting.md)** — HTTP 500, corrupt Word, PhpSpreadsheet, `mb_detect_encoding`, timeouts  
-6. **[Ανάπτυξη](development.md)** — Δομή αρχείων, hooks, `composer`, script έκδοσης zip  
+1. **[Installation](installation.md)** — Composer, zip builds without Composer on the server, PHP extensions (`zip`, `mbstring`), Local WP notes  
+2. **[Configuration](configuration.md)** — OpenRouter vs Cursor, keys, models per task, agent, RAG, embeddings, shortcodes `[inventio_ai_chat]` and `[top-models]` (Puter.js)  
+3. **[REST API](rest-api.md)** — Routes, nonce, JSON / multipart bodies, error patterns  
+4. **[RAG and attachments](rag-and-attachments.md)** — Knowledge base upload, chunking, file types, Excel extraction limits  
+5. **[Troubleshooting](troubleshooting.md)** — HTTP 500, corrupt Word, PhpSpreadsheet, `mb_detect_encoding`, timeouts, Composer platform issues  
+6. **[Development](development.md)** — File structure, WordPress hooks, `composer.json` constraints, release zip script  
 
-## Σύντομη ροή χρήσης
+## High-level user flow
 
 ```text
-Σύνδεση χρήστη → Σελίδα με [inventio_ai_chat] → REST με nonce
-→ (προαιρετικά) RAG context από έγγραφα KB
-→ OpenRouter ή Cursor → Αποθήκευση μηνυμάτων στην DB
-→ Προαιρετικά agent tools → Αρχεία στο uploads
-→ Λήψη PDF/Word/Excel από τα κουμπιά εξαγωγής
+User logs in → Page with [inventio_ai_chat] → REST calls with X-WP-Nonce
+→ (optional) RAG context from KB documents
+→ OpenRouter or Cursor → Messages stored in the database
+→ (optional) agent tool steps → files under uploads
+→ Download PDF/Word/Excel from export buttons
 ```
 
-Για το κύριο README του repository δείτε το [README.md](../README.md) στη ρίζα του project.
+The **`[top-models]`** shortcode is a **separate** client-side flow: it uses Puter.js in the browser and does **not** use the plugin’s OpenRouter/Cursor API keys. End users may need a Puter account for usage/credits as described in Puter’s documentation.
+
+For the repository overview, see the root [README.md](../README.md).

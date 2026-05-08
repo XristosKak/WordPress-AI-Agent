@@ -12,7 +12,57 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Inventio_Um_Ai_Chat_Chat_Attachments {
 
 	const MAX_FILES      = 10;
-	const MAX_FILE_BYTES = 12582912; // 12 MB
+	/** Προεπιλογή 150 MB ανά αρχείο. Φίλτρο: inventio_um_ai_chat_max_attachment_bytes */
+	const MAX_FILE_BYTES = 157286400;
+
+	/**
+	 * Μέγιστο μέγεθος συνημμένου (analyze + μηνύματα).
+	 *
+	 * @return int
+	 */
+	public static function max_file_bytes() {
+		return (int) apply_filters(
+			'inventio_um_ai_chat_max_attachment_bytes',
+			(int) self::MAX_FILE_BYTES
+		);
+	}
+
+	/**
+	 * Ανάγνωση ορίου για μηνύματα (π.χ. UI).
+	 *
+	 * @return string Π.χ. «150 MB» (τοπικοποιημένο).
+	 */
+	public static function max_file_bytes_formatted() {
+		return size_format( self::max_file_bytes() );
+	}
+
+	/**
+	 * Μήνυμα όταν ένα αρχείο ξεπερνά το όριο ανά αρχείο.
+	 *
+	 * @param string $original_name Κενό για γενικό μήνυμα.
+	 * @return string
+	 */
+	public static function error_file_too_large( $original_name = '' ) {
+		$limit = self::max_file_bytes_formatted();
+		$name  = is_string( $original_name ) ? trim( $original_name ) : '';
+		if ( '' !== $name ) {
+			$display = sanitize_file_name( $name );
+			if ( '' === $display ) {
+				$display = $name;
+			}
+			return sprintf(
+				/* translators: 1: file name, 2: max size e.g. 150 MB */
+				__( 'Το αρχείο «%1$s» υπερβαίνει το μέγιστο όριο ανά αρχείο (%2$s).', 'inventio-um-ai-chat' ),
+				$display,
+				$limit
+			);
+		}
+		return sprintf(
+			/* translators: %s: max size e.g. 150 MB */
+			__( 'Ένα αρχείο υπερβαίνει το μέγιστο όριο ανά αρχείο (%s).', 'inventio-um-ai-chat' ),
+			$limit
+		);
+	}
 
 	/** @var array<string, true> */
 	protected static $blocked_extensions = array(
@@ -67,10 +117,10 @@ class Inventio_Um_Ai_Chat_Chat_Attachments {
 	 * @return string|WP_Error MIME
 	 */
 	public static function validate_analyze_upload( $tmp_path, $original_name, $file_size ) {
-		if ( (int) $file_size > self::MAX_FILE_BYTES ) {
+		if ( (int) $file_size > self::max_file_bytes() ) {
 			return new WP_Error(
 				'inventio_analyze_large',
-				__( 'Το αρχείο υπερβαίνει το μέγιστο επιτρεπόμενο μέγεθος.', 'inventio-um-ai-chat' ),
+				self::error_file_too_large( $original_name ),
 				array( 'status' => 400 )
 			);
 		}
@@ -210,10 +260,10 @@ class Inventio_Um_Ai_Chat_Chat_Attachments {
 				);
 			}
 
-			if ( (int) $file['size'] > self::MAX_FILE_BYTES ) {
+			if ( (int) $file['size'] > self::max_file_bytes() ) {
 				return new WP_Error(
 					'inventio_attach_large',
-					__( 'Ένα αρχείο υπερβαίνει το μέγιστο επιτρεπόμενο μέγεθος.', 'inventio-um-ai-chat' ),
+					self::error_file_too_large( $name ),
 					array( 'status' => 400 )
 				);
 			}

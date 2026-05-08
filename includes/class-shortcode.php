@@ -91,6 +91,9 @@ class Inventio_Um_Ai_Chat_Shortcode {
 			'restUrl'    => esc_url_raw( rest_url( Inventio_Um_Ai_Chat_Rest_Controller::NS ) ),
 			'analyzeUrl' => esc_url_raw( rest_url( Inventio_Um_Ai_Chat_Rest_Controller::NS . '/analyze-media' ) ),
 			'nonce'      => wp_create_nonce( 'wp_rest' ),
+			'maxAttachmentBytes' => Inventio_Um_Ai_Chat_Chat_Attachments::max_file_bytes(),
+			'maxAttachmentHuman' => Inventio_Um_Ai_Chat_Chat_Attachments::max_file_bytes_formatted(),
+			'fastRefusalPatterns' => Inventio_Um_Ai_Chat_Media_Generation_Block::get_patterns_for_client_js(),
 			'i18n'    => array(
 				'loading'        => __( 'Φόρτωση…', 'inventio-um-ai-chat' ),
 				'thinking'       => __( 'Σκέφτεται', 'inventio-um-ai-chat' ),
@@ -117,6 +120,11 @@ class Inventio_Um_Ai_Chat_Shortcode {
 				'exportWord'      => __( 'Word', 'inventio-um-ai-chat' ),
 				'exportExcel'     => __( 'Excel', 'inventio-um-ai-chat' ),
 				'pasteHint'       => __( 'Εικόνες και αρχεία: επικόλληση με Ctrl+V στο πεδίο μηνύματος.', 'inventio-um-ai-chat' ),
+				'attachTooLargeOne' => __( 'Το αρχείο «%1$s» υπερβαίνει το μέγιστο όριο ανά αρχείο (%2$s).', 'inventio-um-ai-chat' ),
+				'attachTooLargeMany' => __( 'Τα ακόλουθα αρχεία υπερβαίνουν το μέγιστο όριο ανά αρχείο (%1$s): %2$s.', 'inventio-um-ai-chat' ),
+				'longWaitEstimateLine' => __( 'Εκτιμώμενος επιπλέον χρόνος ολοκλήρωσης: περίπου %1$s–%2$s δευτ.', 'inventio-um-ai-chat' ),
+				'longWaitElapsedLine' => __( 'Από την αποστολή του μηνύματος: ~%1$s δευτ.', 'inventio-um-ai-chat' ),
+				'longWaitProgressAria' => __( 'Εκτιμώμενη πρόοδος αναμονής', 'inventio-um-ai-chat' ),
 			),
 		);
 	}

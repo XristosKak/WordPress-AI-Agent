@@ -124,7 +124,31 @@ class Inventio_Um_Ai_Chat_OpenRouter_Client {
 
 		if ( $code < 200 || $code >= 300 ) {
 			$msg = isset( $data['error']['message'] ) ? (string) $data['error']['message'] : $raw;
-			return new WP_Error( 'inventio_openrouter_http', $msg, array( 'status' => $code ) );
+			/*
+			 * OpenRouter: «No endpoints found that support the provided tool_choice value» όταν
+			 * το μοντέλο/δρομολόγηση δεν υποστηρίζει την τιμή — επανάληψη χωρίς tool_choice.
+			 */
+			if ( isset( $payload['tool_choice'] ) && false !== stripos( $msg, 'tool_choice' ) ) {
+				unset( $payload['tool_choice'] );
+				$response = wp_remote_post(
+					self::API_URL,
+					array(
+						'timeout' => 180,
+						'headers' => $headers,
+						'body'    => wp_json_encode( $payload ),
+					)
+				);
+				if ( is_wp_error( $response ) ) {
+					return $response;
+				}
+				$code = wp_remote_retrieve_response_code( $response );
+				$raw  = wp_remote_retrieve_body( $response );
+				$data = json_decode( $raw, true );
+			}
+			if ( $code < 200 || $code >= 300 ) {
+				$msg = isset( $data['error']['message'] ) ? (string) $data['error']['message'] : $raw;
+				return new WP_Error( 'inventio_openrouter_http', $msg, array( 'status' => $code ) );
+			}
 		}
 
 		if ( ! is_array( $data ) || empty( $data['choices'][0] ) ) {

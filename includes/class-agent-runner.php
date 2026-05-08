@@ -34,11 +34,14 @@ class Inventio_Um_Ai_Chat_Agent_Runner {
 			++$step;
 
 			$payload = array(
-				'model'         => $model,
-				'messages'      => $messages,
-				'tools'         => $tools,
-				'tool_choice'   => 'auto',
+				'model'    => $model,
+				'messages' => $messages,
+				'tools'    => $tools,
 			);
+			/*
+			 * Όχι tool_choice εξ ορισμού: το OpenRouter συχνά απορρίπτει routing με «tool_choice».
+			 * Με tools μόνο, η συμπεριφορά ισοδυναεί με auto. Προσθήκη μέσω φίλτρου agent_payload αν χρειάζεται.
+			 */
 
 			/**
 			 * Φίλτρο πριν την κλήση agent (π.χ. επιπλέον παράμετροι OpenRouter).

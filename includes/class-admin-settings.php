@@ -179,6 +179,26 @@ class Inventio_Um_Ai_Chat_Admin_Settings {
 				</p>
 			</div>
 
+			<div class="notice notice-info" style="margin: 12px 0 16px;">
+				<p style="margin: 0.35em 0;">
+					<strong><?php esc_html_e( 'Shortcode Puter — πολλά μοντέλα (chat, εικόνα, ανάλυση εικόνας, OCR, βίντεο, TTS):', 'inventio-um-ai-chat' ); ?></strong>
+				</p>
+				<p style="margin: 0.35em 0;">
+					<code style="font-size: 14px; padding: 4px 8px; background: #fff; border: 1px solid #c3c4c7;">[<?php echo esc_html( Inventio_Um_Ai_Chat_Shortcode_Top_Models::TAG ); ?>]</code>
+				</p>
+				<p class="description" style="margin-bottom: 0;">
+					<?php
+					echo esc_html(
+						sprintf(
+							/* translators: %s: shortcode attributes example */
+							__( 'Ξεχωριστή σελίδα με Puter.js· προαιρετικά: %s', 'inventio-um-ai-chat' ),
+							'[top-models height="min(72vh, 680px)" class="my-puter-models"]'
+						)
+					);
+					?>
+				</p>
+			</div>
+
 			<p class="description">
 				<?php esc_html_e( 'Ο πάροχος που επιλέγετε εδώ καθορίζει ποιο API θα χρησιμοποιεί το chat για όλους τους συνδεδεμένους χρήστες. Το ιστορικό παραμένει ιδιωτικό ανά χρήστη.', 'inventio-um-ai-chat' ); ?>
 			</p>
